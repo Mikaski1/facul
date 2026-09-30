@@ -1,0 +1,204 @@
+src/components/SchoolHomePage.jsx (Exercício 1)
+
+jsx
+function SchoolHomePage() {
+  const styles = {
+    container: {
+      backgroundColor: "#f4f4f4",
+      padding: "30px",
+      textAlign: "center",
+      borderRadius: "8px",
+    },
+    title: {
+      color: "#2e7d32",
+    },
+    button: {
+      backgroundColor: "#2e7d32",
+      color: "#ffffff",
+      border: "none",
+      padding: "10px 20px",
+      borderRadius: "4px",
+      cursor: "pointer",
+    },
+  };
+
+  function acessarSistema() {
+    alert("Bem-vindo ao sistema de gestão escolar!");
+  }
+
+  return (
+    <div style={styles.container}>
+      <h1 style={styles.title}>IFRS - Campus Bento Gonçalves</h1>
+      <p>Sistema de gestão escolar do Instituto Federal do Rio Grande do Sul.</p>
+      <button style={styles.button} onClick={acessarSistema}>
+        Acessar Sistema
+      </button>
+    </div>
+  );
+}
+
+export default SchoolHomePage;
+
+src/components/Student.jsx (Exercício 2)
+
+jsx
+function Student({ nome, nota }) {
+  return (
+    <li>
+      {nome} - Nota: {nota}
+    </li>
+  );
+}
+
+export default Student;
+
+src/components/Classroom.jsx (Exercício 2)
+
+jsx
+import Student from "./Student";
+
+function Classroom({ nomeDaTurma, estudantes }) {
+  return (
+    <div>
+      <h2>{nomeDaTurma}</h2>
+      <p>Quantidade de estudantes: {estudantes.length}</p>
+      <ul>
+        {estudantes.map((estudante) => (
+          <Student
+            key={estudante.nome}
+            nome={estudante.nome}
+            nota={estudante.nota}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export default Classroom;
+
+src/components/StudentList.jsx (Exercício 3)
+
+jsx
+import { useEffect, useState } from "react";
+
+const data = [
+  { nome: "João", nota: 8 },
+  { nome: "Maria", nota: 9 },
+  { nome: "Carlos", nota: 7 },
+  { nome: "Ana", nota: 10 },
+];
+
+function StudentList() {
+  const [estudantes, setEstudantes] = useState([]);
+
+  useEffect(() => {
+    setEstudantes(data);
+  }, []);
+
+  function adicionarPedro() {
+    setEstudantes([...estudantes, { nome: "Pedro", nota: 9 }]);
+  }
+
+  return (
+    <div>
+      <button onClick={adicionarPedro}>Adicionar Estudante Pedro</button>
+      <ul>
+        {estudantes.map((estudante, index) => (
+          <li key={index}>
+            {estudante.nome} - Nota: {estudante.nota}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export default StudentList;
+
+src/components/Teacher.jsx (Exercício 4)
+
+jsx
+import { memo } from "react";
+
+const Teacher = memo(function Teacher({ nome, disciplina }) {
+  console.log("Renderizando Teacher...");
+
+  return (
+    <div>
+      <p>Professor: {nome}</p>
+      <p>Disciplina: {disciplina}</p>
+    </div>
+  );
+});
+
+export default Teacher;
+
+src/components/School.jsx (Exercício 4)
+
+jsx
+import { useState } from "react";
+import Teacher from "./Teacher";
+
+function School() {
+  const [teacher, setTeacher] = useState({
+    nome: "Carlos",
+    disciplina: "Matemática",
+  });
+  const [schoolName, setSchoolName] = useState("Escola ABC");
+
+  function alterarDisciplina() {
+    setTeacher({
+      ...teacher,
+      disciplina: teacher.disciplina === "Matemática" ? "Física" : "Matemática",
+    });
+  }
+
+  function alterarNomeDaEscola() {
+    setSchoolName(schoolName === "Escola ABC" ? "Escola XYZ" : "Escola ABC");
+  }
+
+  return (
+    <div>
+      <h2>{schoolName}</h2>
+      <Teacher nome={teacher.nome} disciplina={teacher.disciplina} />
+      <button onClick={alterarDisciplina}>Alterar Disciplina do Professor</button>
+      <button onClick={alterarNomeDaEscola}>Alterar Nome da Escola</button>
+    </div>
+  );
+}
+
+export default School;
+
+src/App.jsx
+
+jsx
+import SchoolHomePage from "./components/SchoolHomePage";
+import Classroom from "./components/Classroom";
+import StudentList from "./components/StudentList";
+import School from "./components/School";
+
+const turma = {
+  nomeDaTurma: "Turma A",
+  estudantes: [
+    { nome: "João", nota: 8 },
+    { nome: "Maria", nota: 9 },
+    { nome: "Carlos", nota: 7 },
+  ],
+};
+
+function App() {
+  return (
+    <div>
+      <SchoolHomePage />
+      <Classroom
+        nomeDaTurma={turma.nomeDaTurma}
+        estudantes={turma.estudantes}
+      />
+      <StudentList />
+      <School />
+    </div>
+  );
+}
+
+export default App;
