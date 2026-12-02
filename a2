@@ -1,0 +1,443 @@
+package.json
+
+json
+{
+  "name": "catalogo-paises",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "axios": "^1.7.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-router-dom": "^7.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
+    "vite": "^7.0.0"
+  }
+}
+
+vite.config.js
+
+js
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+})
+
+index.html
+
+html
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Catálogo de Países</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+
+src/main.jsx
+
+jsx
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import App from "./App.jsx";
+import Home from "./pages/Home.jsx";
+import CountryDetails from "./pages/CountryDetails.jsx";
+import "./index.css";
+
+const router = createBrowserRouter([
+  {
+    path: "/",
+    element: <App />,
+    children: [
+      {
+        index: true,
+        element: <Home />,
+      },
+      {
+        path: "pais/:codigo",
+        element: <CountryDetails />,
+      },
+    ],
+  },
+]);
+
+createRoot(document.getElementById("root")).render(
+  <StrictMode>
+    <RouterProvider router={router} />
+  </StrictMode>
+);
+
+src/App.jsx
+
+jsx
+import { Link, Outlet } from "react-router-dom";
+
+function App() {
+  return (
+    <div className="container">
+      <header>
+        <h1>
+          <Link to="/">Catálogo de Países</Link>
+        </h1>
+      </header>
+      <main>
+        <Outlet />
+      </main>
+    </div>
+  );
+}
+
+export default App;
+
+src/components/CountryCard.jsx
+
+jsx
+import { Link } from "react-router-dom";
+
+function CountryCard({ pais }) {
+  return (
+    <li className="country-card">
+      <img src={pais.flags.png} alt={`Bandeira de ${pais.name}`} />
+      <h3>{pais.name}</h3>
+      <p>{pais.region}</p>
+      <Link to={`/pais/${pais.alpha3Code}`} className="botao">
+        Ver detalhes
+      </Link>
+    </li>
+  );
+}
+
+export default CountryCard;
+
+src/pages/Home.jsx
+
+jsx
+import { useEffect, useState } from "react";
+import axios from "axios";
+import CountryCard from "../components/CountryCard";
+
+const URL_TODOS = "https://countries.dev/countries?fields=name,region,flags,alpha3Code";
+
+function Home() {
+  const [busca, setBusca] = useState("");
+  const [paises, setPaises] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    let ativo = true;
+
+    const buscarTodos = async () => {
+      try {
+        const response = await axios.get(URL_TODOS);
+        if (ativo) {
+          setPaises(response.data);
+        }
+      } catch (error) {
+        console.error("Erro ao consultar países:", error);
+        if (ativo) {
+          setErro("Não foi possível carregar os países.");
+        }
+      } finally {
+        if (ativo) {
+          setCarregando(false);
+        }
+      }
+    };
+
+    buscarTodos();
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setCarregando(true);
+    setErro("");
+
+    const nome = busca.trim();
+    const url = nome
+      ? `https://countries.dev/name/${encodeURIComponent(nome)}`
+      : URL_TODOS;
+
+    try {
+      const response = await axios.get(url);
+      setPaises(response.data);
+    } catch (error) {
+      if (error.response && error.response.status === 404) {
+        setPaises([]);
+      } else {
+        console.error("Erro ao pesquisar países:", error);
+        setErro("Não foi possível realizar a pesquisa.");
+      }
+    } finally {
+      setCarregando(false);
+    }
+  };
+
+  return (
+    <section>
+      <form onSubmit={handleSubmit} className="form-busca">
+        <input
+          type="text"
+          placeholder="Digite o nome do país"
+          value={busca}
+          onChange={(event) => setBusca(event.target.value)}
+        />
+        <button type="submit">Buscar</button>
+      </form>
+
+      {carregando && <p className="mensagem">Carregando...</p>}
+
+      {!carregando && erro && <p className="mensagem erro">{erro}</p>}
+
+      {!carregando && !erro && paises.length === 0 && (
+        <p className="mensagem">Nenhum país encontrado</p>
+      )}
+
+      {!carregando && !erro && paises.length > 0 && (
+        <ul className="lista-paises">
+          {paises.map((pais) => (
+            <CountryCard key={pais.alpha3Code} pais={pais} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+export default Home;
+
+src/pages/CountryDetails.jsx
+
+jsx
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import axios from "axios";
+
+function CountryDetails() {
+  const { codigo } = useParams();
+  const [pais, setPais] = useState(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    let ativo = true;
+
+    const buscarPais = async () => {
+      setCarregando(true);
+      setErro("");
+      try {
+        const response = await axios.get(`https://countries.dev/alpha/${codigo}`);
+        if (ativo) {
+          setPais(response.data);
+        }
+      } catch (error) {
+        console.error("Erro ao consultar país:", error);
+        if (ativo) {
+          setErro("Não foi possível carregar os dados do país.");
+        }
+      } finally {
+        if (ativo) {
+          setCarregando(false);
+        }
+      }
+    };
+
+    buscarPais();
+
+    return () => {
+      ativo = false;
+    };
+  }, [codigo]);
+
+  const voltar = (
+    <Link to="/" className="botao">
+      Voltar
+    </Link>
+  );
+
+  if (carregando) {
+    return <p className="mensagem">Carregando...</p>;
+  }
+
+  if (erro) {
+    return (
+      <section>
+        <p className="mensagem erro">{erro}</p>
+        {voltar}
+      </section>
+    );
+  }
+
+  const naoInformado = "Não informado";
+
+  return (
+    <section className="detalhes">
+      {pais.flags && pais.flags.png && (
+        <img src={pais.flags.png} alt={`Bandeira de ${pais.name}`} />
+      )}
+      <h2>{pais.name || naoInformado}</h2>
+      <p>
+        <strong>Capital:</strong> {pais.capital || naoInformado}
+      </p>
+      <p>
+        <strong>Região:</strong> {pais.region || naoInformado}
+      </p>
+      <p>
+        <strong>População:</strong>{" "}
+        {pais.population != null
+          ? pais.population.toLocaleString("pt-BR")
+          : naoInformado}
+      </p>
+      {voltar}
+    </section>
+  );
+}
+
+export default CountryDetails;
+
+src/index.css
+
+css
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  background-color: #f0f0f0;
+  color: #333;
+}
+
+.container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+header h1 {
+  text-align: center;
+}
+
+header h1 a {
+  color: #333;
+  text-decoration: none;
+}
+
+.form-busca {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.form-busca input {
+  width: 300px;
+  padding: 10px;
+  font-size: 16px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+button,
+.botao {
+  display: inline-block;
+  padding: 10px 16px;
+  font-size: 16px;
+  color: #fff;
+  background-color: #007bff;
+  border: none;
+  border-radius: 4px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:hover,
+.botao:hover {
+  background-color: #0056b3;
+}
+
+.lista-paises {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 20px;
+}
+
+.country-card {
+  background-color: #fff;
+  padding: 15px;
+  border-radius: 8px;
+  text-align: center;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.country-card img {
+  width: 100%;
+  height: 120px;
+  object-fit: contain;
+}
+
+.country-card h3 {
+  margin: 10px 0 5px;
+}
+
+.country-card p {
+  margin: 0 0 15px;
+  color: #666;
+}
+
+.mensagem {
+  text-align: center;
+  font-size: 20px;
+  font-weight: bold;
+  padding: 20px;
+}
+
+.mensagem.erro {
+  color: #b00020;
+  background-color: #fdecea;
+  border-radius: 4px;
+}
+
+.detalhes {
+  max-width: 500px;
+  margin: 0 auto;
+  background-color: #fff;
+  padding: 20px;
+  border-radius: 8px;
+  text-align: center;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.detalhes img {
+  width: 300px;
+  max-width: 100%;
+}
+
+.detalhes p {
+  margin: 10px 0;
+  font-size: 18px;
+}
+
+.detalhes .botao {
+  margin-top: 15px;
+}
